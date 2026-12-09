@@ -43,17 +43,7 @@ select.inp{width:auto}
 .beats.sm .beat{width:24px;height:24px}
 .beats.sm{gap:8px}
 button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-@media(max-width:720px){
- svg{min-width:0;max-width:420px;margin:0 auto}
- body{padding:14px 10px 30px}
- h1{font-size:24px}
- .name{font-size:36px}
- .big{font-size:48px}
- button{padding:9px 14px}
- .grid{grid-template-columns:54px repeat(16,26px);min-width:0;gap:3px}
- .cell{height:40px}
- .beat{width:34px;height:34px}
-}
+
 button{font:inherit;font-size:15px;color:var(--fg);background:color-mix(in srgb,var(--fg) 4%,transparent);border:1px solid var(--bd);border-radius:999px;padding:8px 15px;cursor:pointer;transition:transform .15s,box-shadow .15s,background .15s,border-color .15s}
 button:active{transform:scale(.96)}
 button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
@@ -69,11 +59,35 @@ button.on{background:linear-gradient(135deg,var(--ac),var(--ac2));color:var(--ac
 svg{display:block;width:100%;min-width:640px;height:auto;filter:drop-shadow(0 8px 14px rgba(0,0,0,.12))}
 .tab{display:inline-block;font-family:ui-monospace,Menlo,monospace;font-size:18px;letter-spacing:.18em;padding:6px 14px;border-radius:12px;background:color-mix(in srgb,var(--fg) 6%,transparent);border:1px solid var(--bd)}
 .none{color:var(--mut);padding:30px;text-align:center}
+.seg .s{display:none}
+@media(max-width:720px){
+ body{padding:12px 10px 30px}
+ h1{font-size:24px;margin-bottom:14px}
+ .card{padding:14px;border-radius:18px;margin-bottom:12px}
+ .seg{display:grid;grid-template-columns:repeat(4,1fr);width:100%;overflow:visible;gap:2px}
+ .seg button{padding:10px 2px;font-size:13px}
+ .seg .l{display:none}
+ .seg .s{display:inline}
+ #roots button,#quals button{padding:7px 11px;font-size:14px}
+ .row{gap:6px}
+ svg{min-width:0;max-width:400px;margin:0 auto}
+ .name{font-size:38px}
+ .big{font-size:48px}
+ .tab{font-size:15px;padding:5px 10px}
+ .grid{grid-template-columns:44px repeat(16,minmax(0,1fr));gap:2px;min-width:0}
+ .grid .sub{font-size:11px}
+ .cell{height:44px;border-radius:5px}
+ #roots,#quals{position:relative;flex-wrap:nowrap;overflow-x:auto;margin:0 -14px;padding:2px 14px 8px;scrollbar-width:none}
+ #roots::-webkit-scrollbar,#quals::-webkit-scrollbar{display:none}
+ #roots button,#quals button{flex:none}
+ .beat{width:34px;height:34px}
+.beats{gap:10px}
+}
 </style>
 </head>
 <body>
 <h1>🎸 Akordy gitarowe</h1>
-<div class="seg" style="margin-bottom:18px"><button id="mLib" class="on">Biblioteka chwytów</button><button id="mRec">Rozpoznaj akord z gryfu</button><button id="mMet">Metronom</button><button id="mDrm">Perkusja</button></div>
+<div class="seg" style="margin-bottom:18px"><button id="mLib" class="on"><span class="l">Biblioteka chwytów</span><span class="s">Chwyty</span></button><button id="mRec"><span class="l">Rozpoznaj akord z gryfu</span><span class="s">Rozpoznaj</span></button><button id="mMet">Metronom</button><button id="mDrm">Perkusja</button></div>
 <button id="miniStop" hidden style="margin:0 0 18px 8px">■ Stop rytmu</button>
 <div id="libsel">
 <div class="card"><div class="lbl">Dźwięk podstawowy</div><div class="row" id="roots"></div></div>
@@ -83,6 +97,7 @@ svg{display:block;width:100%;min-width:640px;height:auto;filter:drop-shadow(0 8p
   <div><div class="name" id="cname"></div><div class="sub" id="csub"></div></div>
   <div class="nav" id="nav"><button id="prev" aria-label="Poprzedni chwyt">◀</button><div class="cnt" id="cnt"></div><button id="next" aria-label="Następny chwyt">▶</button></div>
  </div>
+ <div id="winNav" style="display:none;justify-content:space-between;align-items:center;gap:8px;margin-top:12px"><button id="winUp">▲ bliżej główki</button><span class="sub" id="winTxt"></span><button id="winDn">▼ dalej</button></div>
  <div class="scroll"><svg id="neck" viewBox="0 0 960 250"></svg></div>
  <div class="top">
   <div><span class="tab" id="tab"></span> <span class="sub" id="fing"></span></div>
@@ -200,6 +215,7 @@ function render(){
  document.getElementById('fing').textContent=c?`palce: ${c.fingers}`+(c.barre?` · barre na ${c.barre.fret}. progu`:''):'';
  document.querySelectorAll('#roots button').forEach((b,i)=>b.classList.toggle('on',i===root));
  document.querySelectorAll('#quals button').forEach((b,i)=>b.classList.toggle('on',i===qi));
+ document.querySelectorAll('#roots button.on,#quals button.on').forEach(b=>{const p=b.parentElement;p.scrollLeft=b.offsetLeft-p.clientWidth/2+b.offsetWidth/2});
  draw();
 }
 const step=d=>{if(!vs.length)return;idx=(idx+d+vs.length)%vs.length;render()};
@@ -289,7 +305,7 @@ document.getElementById('mRec').onclick=()=>showView('rec');
 document.getElementById('btnClear').onclick=()=>{u=[-1,-1,-1,-1,-1,-1];render()};
 neck.addEventListener('click',e=>{
  if(!rec)return;
- if(V()){const r=neck.getBoundingClientRect(),x=(e.clientX-r.left)*360/r.width,y=(e.clientY-r.top)*900/r.height,s=Math.round((x-50)/52);if(s<0||s>5)return;if(y<60)u[s]=u[s]===0?-1:0;else{const n=Math.floor((y-60)/54)+1;if(n<1||n>FR)return;u[s]=u[s]===n?-1:n}render();return}
+ if(V()){const r=neck.getBoundingClientRect(),x=(e.clientX-r.left)*360/r.width,y=(e.clientY-r.top)*450/r.height,s=Math.round((x-50)/52);if(s<0||s>5)return;if(y<70)u[s]=u[s]===0?-1:0;else{const n=curLo+Math.floor((y-70)/70);if(n<1||n>FR)return;u[s]=u[s]===n?-1:n}render();return}
  const r=neck.getBoundingClientRect(),x=(e.clientX-r.left)*960/r.width,y=(e.clientY-r.top)*250/r.height;
  const s=5-Math.round((y-35)/36);if(s<0||s>5)return;
  if(x<70)u[s]=u[s]===0?-1:0;
@@ -421,8 +437,8 @@ $('allOn').onclick=()=>{mut=[];buildMet();persist();regen()};
 buildMet();buildGrid();requestAnimationFrame(tick);
 if(svw!=='lib')showView(svw);
 const V=()=>matchMedia('(max-width:720px)').matches;
-function draw(){if(V())drawV();else{document.getElementById('neck').setAttribute('viewBox','0 0 960 250');drawH()}}
-function drawV(){
+function draw(){const wn=document.getElementById('winNav');wn.style.display=(V()&&rec)?'flex':'none';if(V()){drawV();document.getElementById('winTxt').textContent='progi '+curLo+'–'+(curLo+4)}else{document.getElementById('neck').setAttribute('viewBox','0 0 960 250');drawH()}}
+function drawVold(){
  const svg=document.getElementById('neck');svg.innerHTML='';svg.setAttribute('viewBox','0 0 360 900');
  const X=s=>50+s*52,Y=n=>60+n*54;
  svg.appendChild(el('rect',{x:X(0)-18,y:60,width:X(5)-X(0)+36,height:FR*54,rx:4,fill:css('--wood')}));
@@ -443,6 +459,34 @@ function drawV(){
   svg.appendChild(el('text',{x,y:y+4.5,'text-anchor':'middle','font-size':f?12:11,'font-weight':700,fill:f?css('--acfg'):css('--dot')},mode==='int'?IL[rel]:NT[pc]));
  });
 }
+let winLo=1,curLo=1;
+function drawV(){
+ const svg=document.getElementById('neck');svg.innerHTML='';svg.setAttribute('viewBox','0 0 360 450');
+ const c=rec?{v:u,barre:null}:vs[idx],NF=5,X=s=>50+s*52,Y=r=>70+r*70;
+ let lo=1;
+ if(rec)lo=winLo;
+ else if(c){const fr=c.v.filter(f=>f>0);if(fr.length&&Math.max(...fr)>NF)lo=Math.min(Math.min(...fr),FR-NF+1)}
+ curLo=lo;
+ const wood=css('--wood'),str=css('--str'),mut=css('--mut'),dot=css('--dot'),acfg=css('--acfg');
+ svg.appendChild(el('rect',{x:X(0)-20,y:Y(0),width:X(5)-X(0)+40,height:NF*70,rx:4,fill:wood}));
+ for(let r=0;r<=NF;r++){const nut=r===0&&lo===1;svg.appendChild(el('line',{x1:X(0)-20,x2:X(5)+20,y1:Y(r),y2:Y(r),stroke:str,'stroke-width':nut?7:1.5,opacity:nut?1:.6}))}
+ for(let r=0;r<NF;r++){const n=lo+r;
+  svg.appendChild(el('text',{x:14,y:Y(r)+40,'text-anchor':'middle','font-size':13,fill:mut},n));
+  if([3,5,7,9,15].includes(n))svg.appendChild(el('circle',{cx:X(2.5),cy:Y(r)+35,r:7,fill:str,opacity:.25}));
+  if(n===12)[-1,1].forEach(d=>svg.appendChild(el('circle',{cx:X(2.5)+d*52,cy:Y(r)+35,r:7,fill:str,opacity:.25})))}
+ for(let s=0;s<6;s++)svg.appendChild(el('line',{x1:X(s),x2:X(s),y1:Y(0),y2:Y(NF),stroke:str,'stroke-width':1+(5-s)*.45}));
+ if(!c)return;
+ if(c.barre&&c.barre.fret>=lo&&c.barre.fret<lo+NF){const b=c.barre,y=Y(b.fret-lo)+35;svg.appendChild(el('rect',{x:X(b.from)-14,y:y-14,width:X(b.to)-X(b.from)+28,height:28,rx:14,fill:dot,opacity:.35}))}
+ c.v.forEach((f,s)=>{
+  const x=X(s);
+  if(f<0){svg.appendChild(el('text',{x,y:46,'text-anchor':'middle','font-size':22,fill:mut},'✕'));return}
+  if(f>0&&(f<lo||f>=lo+NF))return;
+  const pc=(S[s]+f)%12,rel=(pc-(rec?recRoot:root)+12)%12,y=f?Y(f-lo)+35:38;
+  svg.appendChild(el('circle',{cx:x,cy:y,r:f?20:12,fill:f?dot:'none',stroke:dot,'stroke-width':rel===0?5:3}));
+  svg.appendChild(el('text',{x,y:y+5,'text-anchor':'middle','font-size':f?14:12,'font-weight':700,fill:f?acfg:dot},mode==='int'?IL[rel]:NT[pc]))});
+}
+document.getElementById('winUp').onclick=()=>{winLo=Math.max(1,winLo-2);draw()};
+document.getElementById('winDn').onclick=()=>{winLo=Math.min(FR-4,winLo+2);draw()};
 let sx=0,sy0=0;
 neck.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy0=e.touches[0].clientY},{passive:true});
 neck.addEventListener('touchend',e=>{if(rec)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy0;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)step(dx<0?1:-1)},{passive:true});
