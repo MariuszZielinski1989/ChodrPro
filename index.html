@@ -77,9 +77,9 @@ svg{display:block;width:100%;min-width:640px;height:auto;filter:drop-shadow(0 8p
  .grid{grid-template-columns:44px repeat(16,minmax(0,1fr));gap:2px;min-width:0}
  .grid .sub{font-size:11px}
  .cell{height:44px;border-radius:5px}
- #roots,#quals{position:relative;flex-wrap:nowrap;overflow-x:auto;margin:0 -14px;padding:2px 14px 8px;scrollbar-width:none}
- #roots::-webkit-scrollbar,#quals::-webkit-scrollbar{display:none}
- #roots button,#quals button{flex:none}
+ #roots{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px}
+ #quals{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:6px}
+ #roots button,#quals button{padding:9px 2px;font-size:14px;min-width:0;white-space:nowrap}
  .beat{width:34px;height:34px}
 .beats{gap:10px}
 }
@@ -113,10 +113,10 @@ svg{display:block;width:100%;min-width:640px;height:auto;filter:drop-shadow(0 8p
   <div class="row"><button data-d="-10">−10</button><button data-d="-1">−1</button><button data-d="1">+1</button><button data-d="10">+10</button></div>
  </div>
  <div class="card" id="pMet"><div class="lbl">Metrum</div><div class="row" id="sigs"></div>
-  <div class="lbl" style="margin-top:18px">Własne metrum i akcenty</div>
-  <div class="row" style="align-items:center"><input type="number" id="sigN" class="inp" min="1" max="32" value="4" aria-label="Liczba uderzeń"><span>/</span><select id="sigD" class="inp" aria-label="Wartość nuty"><option>2</option><option>4</option><option>8</option><option>16</option><option>32</option></select><input type="text" id="grp" class="inp" placeholder="grupy akcentów, np. 3+3+2" style="flex:1;min-width:160px;width:auto"></div>
+  <div class="lbl" style="margin-top:18px">Własne metrum</div>
+  <div class="row" style="align-items:center"><input type="number" id="sigN" class="inp" min="1" max="32" value="4" aria-label="Liczba uderzeń"><span>/</span><select id="sigD" class="inp" aria-label="Wartość nuty"><option>2</option><option>4</option><option>8</option><option>16</option><option>32</option></select></div>
   <div class="row" style="margin-top:14px"><button id="clickBtn" class="on">🔊 Klik włączony</button><button id="alt2">Wycisz co drugie</button><button id="allOn">Włącz wszystkie</button></div>
-  <div class="sub" style="margin-top:10px">BPM to ćwierćnuty na minutę. Pierwsze uderzenie jest najmocniejsze, a grupy akcentów (suma = liczba uderzeń) wyróżniają początek każdej grupy. Kliknij kółko, aby wyciszyć lub włączyć dane uderzenie (wskaźnik nadal je pokazuje).</div>
+  <div class="sub" style="margin-top:10px">BPM to ćwierćnuty na minutę. Pierwsze uderzenie jest najmocniejsze (w metrum złożonych, np. 6/8, akcent dostają też początki trójek). Kliknij kółko, aby wyciszyć lub włączyć dane uderzenie (wskaźnik nadal je pokazuje).</div>
   <div class="beats" id="beats"></div></div>
  <div class="card" id="pDrm" hidden><div class="lbl">Gotowe rytmy</div><div class="row" id="pres"></div><div class="lbl" style="margin-top:18px">Sekwencer (takt 4/4, 16 kroków – kliknij, aby włączyć lub wyłączyć dźwięk)</div><div class="scroll"><div class="grid" id="grid"></div></div></div>
 </div>
@@ -324,7 +324,7 @@ const PRE={
  'Reggae':['........x.......','........x.......','x.x.x.x.x.x.x.x.',''],
  'Pusta':['','','','']};
 const toPat=p=>p.map(s=>[...s.padEnd(16,'.')].map(c=>c==='x'));
-let pat=toPat(PRE.Rock),tempo=100,sig=4,den=4,grpStr='',clickOn=true,mut=[],view='lib',rhy='met',playing=false,aud=null,barSec=2.4,stepSec=.6,tapT=[],rt,cells=[],lastH=-1;
+let pat=toPat(PRE.Rock),tempo=100,sig=4,den=4,clickOn=true,mut=[],view='lib',rhy='met',playing=false,aud=null,barSec=2.4,stepSec=.6,tapT=[],rt,cells=[],lastH=-1;
 const VC={};
 function voice(kind,acc){
  const n=Math.floor({click:.035,kick:.35,snare:.2,hat:.06,ohat:.3}[kind]*SR),b=new Float32Array(n);let ph=0,pr=0;
@@ -381,8 +381,8 @@ const regen=()=>{if(!playing)return;clearTimeout(rt);rt=setTimeout(()=>startAudi
 function setTempo(v){tempo=Math.max(30,Math.min(240,Math.round(v)));$('bpmV').textContent=tempo;$('bpm').value=tempo;persist();regen()}
 function accents(){
  const a=Array(sig).fill(0);
- let g=grpStr.split(/[+,\s]+/).map(Number).filter(x=>x>0);
- if(!g.length||g.reduce((s,x)=>s+x,0)!==sig)g=(den>=8&&sig>3&&sig%3===0)?Array(sig/3).fill(3):[sig];
+ let g;
+ g=(den>=8&&sig>3&&sig%3===0)?Array(sig/3).fill(3):[sig];
  let p=0;g.forEach(x=>{a[p]=1;p+=x});a[0]=2;return a}
 function buildMet(){
  $('sigs').innerHTML='';
@@ -421,16 +421,16 @@ document.querySelectorAll('#pAud [data-d]').forEach(b=>b.onclick=()=>setTempo(te
 $('tap').onclick=()=>{const n=performance.now();if(tapT.length&&n-tapT[tapT.length-1]>2000)tapT=[];tapT=[...tapT,n].slice(-5);if(tapT.length>1)setTempo(60000*(tapT.length-1)/(n-tapT[0]))};
 Object.keys(PRE).forEach(n=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{pat=toPat(PRE[n]);buildGrid();persist();regen()};$('pres').appendChild(b)});
 const KEY='akordy-gitarowe-v1',recall=()=>{idx=memo[root+'_'+qi]||0};
-function persist(){try{localStorage.setItem(KEY,JSON.stringify({memo,root,qi,tempo,sig,den,grp:grpStr,clickOn,mut,pat,view,mode}))}catch(e){}}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify({memo,root,qi,tempo,sig,den,clickOn,mut,pat,view,mode}))}catch(e){}}
 let svw='lib';
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){if(['met','drm'].includes(s.view))svw=s.view;if(s.mode==='note'){mode='note';$('mode').textContent='Pokaż: nazwy nut'}memo=s.memo||{};root=(s.root|0)%12;qi=Q[s.qi]?s.qi:0;recall();
  if(s.tempo>=30&&s.tempo<=240)tempo=s.tempo;if(Number.isInteger(s.sig)&&s.sig>=1&&s.sig<=32)sig=s.sig;if([2,4,8,16,32].includes(s.den))den=s.den;
- grpStr=String(s.grp||'');clickOn=s.clickOn!==false;if(Array.isArray(s.mut))mut=s.mut.slice(0,32).map(Boolean);
+ clickOn=s.clickOn!==false;if(Array.isArray(s.mut))mut=s.mut.slice(0,32).map(Boolean);
  if(Array.isArray(s.pat)&&s.pat.length===4&&s.pat.every(r=>Array.isArray(r)&&r.length===16))pat=s.pat}}catch(e){}
-$('bpmV').textContent=tempo;$('bpm').value=tempo;$('grp').value=grpStr;
+$('bpmV').textContent=tempo;$('bpm').value=tempo;
 $('sigN').oninput=()=>{const v=+$('sigN').value;if(Number.isInteger(v)&&v>=1&&v<=32){sig=v;buildMet();persist();regen()}};
 $('sigD').onchange=()=>{den=+$('sigD').value;buildMet();persist();regen()};
-$('grp').oninput=()=>{grpStr=$('grp').value;buildMet();persist();regen()};
+
 $('clickBtn').onclick=()=>{clickOn=!clickOn;buildMet();persist();regen()};
 $('alt2').onclick=()=>{mut=Array.from({length:32},(_,i)=>i%2===1);buildMet();persist();regen()};
 $('allOn').onclick=()=>{mut=[];buildMet();persist();regen()};
